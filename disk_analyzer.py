@@ -12,7 +12,7 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 os.system("chcp 65001 >nul 2>&1")
 
-from core.utils import format_size, get_dir_size
+from core.utils import format_size, get_dir_size, is_reparse
 from core.drives import data_drives, format_drive_list, normalize_root, system_drive
 from scanner.caches import SAFE_TARGETS
 from scanner.data_disk import (
@@ -40,7 +40,7 @@ def scan_dirs(base: str, top_n: int = 10) -> list[tuple[str, int]]:
     dirs = []
     try:
         for entry in os.scandir(base):
-            if entry.is_dir(follow_symlinks=False):
+            if entry.is_dir(follow_symlinks=False) and not is_reparse(entry):
                 try:
                     size = get_dir_size(entry.path)
                     dirs.append((entry.name, size))
@@ -70,7 +70,7 @@ def scan_large_files(base: str, min_mb: int = 500, top_n: int = 20) -> list[tupl
                         if sz >= min_size:
                             files.append((e.path, sz))
                     elif e.is_dir(follow_symlinks=False):
-                        if e.name not in skip:
+                        if e.name not in skip and not is_reparse(e):
                             _walk(e.path)
                 except (PermissionError, OSError):
                     continue

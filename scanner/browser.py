@@ -1,10 +1,10 @@
 import os
-from core.utils import scan_dir_files, get_dir_size
+from core.utils import get_dir_size, is_reparse
 
 
 CATEGORY = "浏览器缓存"
 
-# 浏览器缓存目录
+# 这些目录删掉后浏览器会自己重建。Firefox 只碰 cache2，不删整个配置。
 BROWSER_CACHE_DIRS = {
     "Chrome": [
         os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "User Data", "Default", "Cache"),
@@ -22,33 +22,41 @@ BROWSER_CACHE_DIRS = {
 }
 
 
+def _dir_item(path: str, reason: str) -> dict | None:
+    size = get_dir_size(path)
+    if size <= 0:
+        return None
+    return {
+        "path": path,
+        "size": size,
+        "category": CATEGORY,
+        "reason": reason,
+    }
+
+
 def _scan_firefox_profiles(base_dir: str) -> list[dict]:
-    """扫描 Firefox 的 profile 缓存目录"""
+    """只统计每个配置里的 cache2，不碰书签和登录数据。"""
     results = []
     if not os.path.isdir(base_dir):
         return results
     try:
         for profile in os.scandir(base_dir):
-            if profile.is_dir():
-                cache_dir = os.path.join(profile.path, "cache2", "entries")
-                if os.path.isdir(cache_dir):
-                    for file_path in scan_dir_files(cache_dir):
-                        try:
-                            size = os.path.getsize(file_path)
-                        except OSError:
-                            continue
-                        results.append({
-                            "path": file_path,
-                            "size": size,
-                            "category": CATEGORY,
-                        })
+            try:
+                if not profile.is_dir(follow_symlinks=False) or is_reparse(profile):
+                    continue
+            except OSError:
+                continue
+            cache_dir = os.path.join(profile.path, "cache2")
+            item = _dir_item(cache_dir, f"Firefox 缓存 {profile.name}")
+            if item:
+                results.append(item)
     except (PermissionError, OSError):
         pass
     return results
 
 
 def scan() -> list[dict]:
-    """扫描浏览器缓存"""
+    """按缓存目录统计，避免把每个小文件都列成一条。"""
     results = []
 
     for browser_name, dirs in BROWSER_CACHE_DIRS.items():
@@ -58,16 +66,9 @@ def scan() -> list[dict]:
 
             if browser_name == "Firefox":
                 results.extend(_scan_firefox_profiles(cache_dir))
-            else:
-                for file_path in scan_dir_files(cache_dir):
-                    try:
-                        size = os.path.getsize(file_path)
-                    except OSError:
-                        continue
-                    results.append({
-                        "path": file_path,
-                        "size": size,
-                        "category": CATEGORY,
-                    })
+                continue
+            item = _dir_item(cache_dir, f"{browser_name} 缓存")
+            if item:
+                results.append(item)
 
     return results
