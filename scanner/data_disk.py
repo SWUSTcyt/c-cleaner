@@ -4,7 +4,7 @@ import os
 import re
 from collections import defaultdict
 
-from core.utils import format_size
+from core.utils import format_size, is_reparse
 
 
 TIER_SAFE = "safe"
@@ -121,7 +121,7 @@ def _index_drive(root: str, max_depth: int = INDEX_DEPTH) -> tuple[dict[str, int
                         ):
                             files.append((entry.path, entry.name, size))
                 elif entry.is_dir(follow_symlinks=False):
-                    if entry.name.lower() in SKIP_DIR_NAMES:
+                    if is_reparse(entry) or entry.name.lower() in SKIP_DIR_NAMES:
                         continue
                     sub = walk(entry.path, depth + 1)
                     total += sub

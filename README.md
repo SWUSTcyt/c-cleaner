@@ -7,7 +7,7 @@ C 盘扫系统垃圾，其他固定硬盘（D/E/F 等）按同一套数据盘规
 ### C 盘（系统垃圾）
 
 - **临时文件** — `%TEMP%`、`Windows\Temp`、`Prefetch`
-- **已知缓存** — HuggingFace / Torch / uv / Yarn / npm / pip / Conda 包缓存等，可重新下载
+- **已知缓存** — HuggingFace / Torch / uv / Yarn / npm / pip / Conda 包缓存、飞书和企业微信升级包、Chrome 可重下模型、Cursor / VS Code 旧版扩展（只留最高版本）
 - **回收站** — 一键清空
 - **浏览器缓存** — Chrome / Edge / Firefox
 - **Windows Update 缓存** — 系统更新残留（需管理员；没有权限会直接跳过）
@@ -70,6 +70,7 @@ python disk_analyzer.py E:       # 指定某一块盘（调试用）
 - 数据盘按类别勾选；建议保留项不会进入清理
 - 自定义路径的 QQ/微信聊天记录：只清数据、保留文件夹，避免软件改回 C 盘文档
 - 被进程占用的文件会跳过
+- 统计目录大小时不跟随联接（junction），避免把别的盘算进来
 - 清理记录按类别汇总写入本地 `cleanup_log.json`（次数、释放量、少量失败样例），已 gitignore，不会上传
 - 关闭休眠、Windows Update 缓存需要管理员权限
 
